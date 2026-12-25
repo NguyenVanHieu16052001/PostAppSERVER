@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { authConfig, pinMatches, startSession } from "@/lib/auth";
+import { authConfig, loginMatches, startSession } from "@/lib/auth";
 import { read, write } from "@/lib/db";
 
 const PER_IP = 8;
-const OVERALL = 60; // a PIN is short, so guesses spread over many addresses are capped too
+const OVERALL = 60; // guesses spread over many addresses are capped too
 
 export async function POST(req: Request) {
   const config = authConfig();
   if (!config) {
-    return Response.json({ error: "Máy chủ chưa đặt APP_PIN (từ 6 ký tự) hoặc AUTH_SECRET (từ 32 ký tự)." }, { status: 500 });
+    return Response.json({ error: "Máy chủ chưa đặt APP_PASSWORD (từ 6 ký tự) hoặc AUTH_SECRET (từ 32 ký tự)." }, { status: 500 });
   }
-  const body = z.object({ pin: z.string().max(100) }).safeParse(await req.json().catch(() => null));
+  const body = z.object({ username: z.string().max(100), password: z.string().max(200) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Dữ liệu không hợp lệ" }, { status: 400 });
 
   const ip = req.headers.get("x-real-ip") ?? "local";
@@ -26,8 +26,8 @@ export async function POST(req: Request) {
   if (Number(n.mine) > PER_IP || Number(n.total) > OVERALL) {
     return Response.json({ error: "Nhập sai quá nhiều lần. Thử lại sau 15 phút." }, { status: 429 });
   }
-  if (!pinMatches(body.data.pin, config.pin)) {
-    return Response.json({ error: "Sai mã PIN" }, { status: 401 });
+  if (!loginMatches(body.data, config)) {
+    return Response.json({ error: "Sai tên đăng nhập hoặc mật khẩu" }, { status: 401 });
   }
   await write([{ text: "delete from login_attempts where ip = $1", params: [ip] }]);
   await startSession(config);

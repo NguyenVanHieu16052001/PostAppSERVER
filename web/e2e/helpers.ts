@@ -13,8 +13,9 @@ export async function open(page: Page) {
     window.print = () => window.prints.push(document.getElementById("print-root")?.innerText ?? "");
   });
   await page.goto("/");
-  await page.getByLabel("Mã PIN").fill("123456");
-  await page.getByRole("button", { name: "Vào" }).click();
+  await page.getByLabel("Tên đăng nhập").fill("admin");
+  await page.getByLabel("Mật khẩu").fill("e2e-Pass");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByTestId("status")).toBeVisible();
 }
 

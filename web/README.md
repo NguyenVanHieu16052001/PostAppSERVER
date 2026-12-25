@@ -24,7 +24,7 @@ Nhanh nhất: gõ `150` rồi `F9`.
 Chạy trong thư mục `web`:
 
 1. `npx vercel login`, rồi `npx vercel link` để tạo project.
-2. `npx vercel env add APP_PIN production` (từ 6 ký tự) và `npx vercel env add AUTH_SECRET production` (từ 32 ký tự, tạo bằng `openssl rand -hex 32`).
+2. `npx vercel env add APP_USERNAME production` (không phân biệt hoa thường), `npx vercel env add APP_PASSWORD production` (từ 6 ký tự) và `npx vercel env add AUTH_SECRET production` (từ 32 ký tự, tạo bằng `openssl rand -hex 32`).
 3. Trên trang Vercel, mở project, tab **Storage**, tạo database **Neon** gói **Free** và nối với project. Vercel tự thêm `DATABASE_URL`.
 4. `npx vercel deploy --prod`. Bảng dữ liệu được tạo tự động.
 
@@ -34,7 +34,7 @@ Nếu import từ GitHub: đặt **Root Directory** là `web` và **Production B
 
 Gói Vercel Hobby và Neon Free đều 0đ; vượt mức thì bị tạm dừng, không bị trừ tiền. Đừng bấm nâng cấp hay thêm thẻ. Để yên 10 phút app sẽ ngừng hỏi server cho database nghỉ; chạm vào là đồng bộ lại ngay. Lưu ý: điều khoản gói Hobby chỉ cho dùng cá nhân, phi thương mại.
 
-Đổi `APP_PIN` rồi redeploy sẽ đăng xuất mọi thiết bị.
+Đổi tên hoặc mật khẩu rồi redeploy sẽ đăng xuất mọi thiết bị.
 
 ## Máy in
 
@@ -48,4 +48,4 @@ copy .env.example .env.local
 npm run dev
 ```
 
-Điền `APP_PIN` và `AUTH_SECRET` trong `.env.local`. Để trống `DATABASE_URL` thì dùng database tạm trong `.data/`.
+Điền `APP_PASSWORD` và `AUTH_SECRET` trong `.env.local`. Để trống `DATABASE_URL` thì dùng database tạm trong `.data/`.

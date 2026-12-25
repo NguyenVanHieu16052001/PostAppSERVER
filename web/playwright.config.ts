@@ -7,7 +7,8 @@ const server = (port: number) => ({
   port,
   reuseExistingServer: false,
   env: {
-    APP_PIN: "123456",
+    APP_USERNAME: "admin",
+    APP_PASSWORD: "e2e-Pass",
     AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-00",
     DATABASE_URL: "",
     PGLITE_DIR: "memory://",

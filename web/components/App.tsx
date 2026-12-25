@@ -56,7 +56,8 @@ export function App() {
 }
 
 function Login() {
-  const [pin, setPin] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -65,19 +66,38 @@ function Login() {
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        setError((await login(pin)) ?? "");
+        setError((await login(username, password)) ?? "");
         setBusy(false);
-        setPin("");
+        setPassword("");
       }}
     >
       <h1>Tính tiền</h1>
       <label className="field">
-        <span>Mã PIN</span>
-        <input type="password" autoComplete="current-password" autoFocus value={pin} onChange={(e) => setPin(e.target.value)} />
+        <span>Tên đăng nhập</span>
+        <input
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
+      </label>
+      <label className="field">
+        <span>Mật khẩu</span>
+        <input
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
       </label>
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy || !pin}>
-        Vào
+      <button className="primary" disabled={busy || !username.trim() || !password}>
+        Đăng nhập
       </button>
     </form>
   );

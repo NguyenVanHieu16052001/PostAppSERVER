@@ -89,11 +89,15 @@ test("phone sends an invoice, PC prints it once", async ({ page, browser, baseUR
   await phoneCtx.close();
 });
 
-test("PIN guards everything and guessing is limited", async ({ page, request, playwright, baseURL }) => {
+test("login guards everything and guessing is limited", async ({ page, request, playwright, baseURL }) => {
   await page.goto("/");
-  await page.getByLabel("Mã PIN").fill("000000");
-  await page.getByRole("button", { name: "Vào" }).click();
-  await expect(page.locator(".login [role=alert]")).toHaveText("Sai mã PIN");
+  await page.getByLabel("Tên đăng nhập").fill("admin");
+  await page.getByLabel("Mật khẩu").fill("e2e-pass"); // password is case-sensitive
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.locator(".login [role=alert]")).toHaveText("Sai tên đăng nhập hoặc mật khẩu");
+  const tryLogin = async (username: string, password: string) =>
+    (await request.post("/api/login", { data: { username, password }, headers: { "x-real-ip": "8.8.8.8" } })).status();
+  expect(await tryLogin("someone", "e2e-Pass")).toBe(401);
   expect((await request.post("/api/sync", { data: { since: 0, docs: [] } })).status()).toBe(401);
   expect((await request.get("/api/invoices")).status()).toBe(401);
   const forged = await playwright.request.newContext({
@@ -103,10 +107,11 @@ test("PIN guards everything and guessing is limited", async ({ page, request, pl
   expect((await forged.post("/api/sync", { data: { since: 0, docs: [] } })).status()).toBe(401);
   const guesser = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { "x-real-ip": "9.9.9.9" } });
   const codes: number[] = [];
-  for (let i = 0; i < 9; i++) codes.push((await guesser.post("/api/login", { data: { pin: `bad${i}` } })).status());
+  for (let i = 0; i < 9; i++) codes.push((await guesser.post("/api/login", { data: { username: "admin", password: `bad${i}` } })).status());
   expect(codes.slice(0, 8)).toEqual(Array(8).fill(401));
   expect(codes[8]).toBe(429);
-  expect((await guesser.post("/api/login", { data: { pin: "123456" } })).status()).toBe(429);
+  expect((await guesser.post("/api/login", { data: { username: "admin", password: "e2e-Pass" } })).status()).toBe(429);
+  for (const name of ["ADMIN", " Admin "]) expect(await tryLogin(name, "e2e-Pass")).toBe(200);
 });
 
 test("server refuses an invoice whose total is wrong", async ({ page }) => {

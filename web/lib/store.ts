@@ -222,12 +222,12 @@ export function start() {
     });
 }
 
-export async function login(pin: string): Promise<string | null> {
+export async function login(username: string, password: string): Promise<string | null> {
   try {
     const res = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin }),
+      body: JSON.stringify({ username, password }),
     });
     if (!res.ok) return ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "Lỗi máy chủ";
     setState({ auth: "in" });

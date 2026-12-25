@@ -46,7 +46,7 @@ A separate Next.js + TypeScript app that replaces the workflow above without a c
 Run from `web/`:
 
 ```
-npm run dev                          # needs APP_PIN and AUTH_SECRET in .env.local
+npm run dev                          # needs APP_PASSWORD and AUTH_SECRET in .env.local
 npm run typecheck; npm run lint; npm test
 npx vitest run tests/money.test.ts   # one unit test file
 npm run build; npm run e2e           # e2e uses the installed Chrome and the built app
