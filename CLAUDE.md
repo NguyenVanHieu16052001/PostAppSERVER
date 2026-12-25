@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Point-of-sale app for one shop: a Flask API (`postApp.py`) and a single-page vanilla JS frontend (`index.html`). There is no database, build step, linter, test suite or `requirements.txt`. UI text, comments and many identifiers are Vietnamese.
+Two independent apps for one shop. The Vercel app in `web/` is described at the end; everything before that section is about the original: a Flask API (`postApp.py`) and a single-page vanilla JS frontend (`index.html`). There is no database, build step, linter, test suite or `requirements.txt`. UI text, comments and many identifiers are Vietnamese.
 
 ## Running
 
@@ -38,3 +38,23 @@ The carts are cleared before the workbook is saved, so a failed save (for exampl
 - Cart endpoints report failures as HTTP 200 with an `error` key, while the frontend only checks the status code.
 - `GET /api/<int:product_id>` looks up an int in a string-keyed dict, so it always returns 404.
 - Daily workbooks and receipt folders are created in the repo root and there is no `.gitignore`; don't commit them.
+
+## `web/`: the Vercel app
+
+A separate Next.js + TypeScript app that replaces the workflow above without a catalogue: pick a category, type a price, print. It shares no code with the Flask app. User-facing docs are in `web/README.md`.
+
+Run from `web/`:
+
+```
+npm run dev                          # needs APP_PIN and AUTH_SECRET in .env.local
+npm run typecheck; npm run lint; npm test
+npx vitest run tests/money.test.ts   # one unit test file
+npm run build; npm run e2e           # e2e uses the installed Chrome and the built app
+npx playwright test -g "offline"     # one browser test
+```
+
+- **Offline first** (`lib/store.ts`): every change goes through `put()`, which writes IndexedDB, then `POST /api/sync` pushes unsent records and pulls everything with a newer `rev`. Conflicts resolve by highest `updatedAt`. Devices keep about 35 days of invoices; older days come from `GET /api/invoices`.
+- **Server** (`lib/db.ts`): Neon when `DATABASE_URL` is set, otherwise PGlite, which is refused on Vercel. All writes go through `write()`, which takes an advisory lock so `rev` order equals commit order; bypassing it can make clients miss rows. Tables are created on first connection.
+- **Schema**: a changed field in `lib/types.ts` must also change in `lib/schema.ts`, or the server rejects the record and it stays on the device only. The server recomputes invoice totals with `lib/money.ts`.
+- **Printing**: `components/Receipt.tsx` is the only receipt renderer (preview, designer, print). `PrintHost.tsx` measures it and sets `@page` before `window.print()`. The browser cannot report whether paper came out, so invoices are saved before printing.
+- **Sale screen**: `Sale.tsx` keeps the draft in a ref so fast key presses do not act on stale state. Shortcuts avoid letters because Vietnamese input methods rewrite them.
