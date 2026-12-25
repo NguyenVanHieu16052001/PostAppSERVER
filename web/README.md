@@ -8,10 +8,10 @@ Chọn loại, nhập giá, in. Không quản lý hàng hóa. Hóa đơn và m�
 |---|---|
 | `F1`-`F7` | Chọn loại hàng |
 | `/` | Đổi không ghi, Nữ, Nam |
-| số, `*`, `.` | `150` = 150.000đ, `150*2` = 2 cái, `12.5` = 12.500đ. Từ 10000 trở lên được hiểu là số đồng đầy đủ |
+| số, `*`, `.` | `150` = 150.000đ, `150*2` = 2 cái. Dấu chấm là phân cách hàng nghìn: `5.000` = 5.000đ. Không có dấu chấm thì từ 10000 trở lên là số đồng đầy đủ: `12500` = 12.500đ |
 | `Enter` | Thêm dòng |
 | `-` | Dòng sắp nhập là hàng trả |
-| `F8` | Giảm 5%, 10%, bỏ. Gõ số trước thì giảm đúng số tiền đó |
+| `F8` | Lần lượt chọn các mức giảm nhanh (sửa trong Cài đặt), rồi bỏ. Gõ số trước thì giảm đúng số tiền đó |
 | `%` | Gõ `15` rồi `%` để giảm 15% |
 | `+` | Gõ `500` rồi `+`: khách đưa 500.000đ, tự tính tiền thối |
 | `Delete` / `Esc` | Xóa dòng cuối / xóa số đang gõ |

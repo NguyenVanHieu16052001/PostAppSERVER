@@ -62,7 +62,7 @@ function publish() {
     if (r.kind === "invoice") invoices.push(r.data);
     else if (r.kind === "template") {
       if (!r.data.deleted) templates.push(r.data);
-    } else settings = r.data;
+    } else settings = { ...DEFAULT_SETTINGS, ...r.data }; // fills fields added after it was saved
     if (r.rejected) rejected++;
     else if (r.dirty) pending++;
   }

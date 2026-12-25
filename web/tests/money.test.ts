@@ -1,19 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { addLine, computeTotals, formatVnd, parseEntry } from "@/lib/money";
+import { addLine, computeTotals, displayEntry, formatVnd, parseEntry } from "@/lib/money";
 
 describe("parseEntry", () => {
   it.each([
     ["150", 150_000, 1],
     ["150*2", 150_000, 2],
-    ["12.5", 12_500, 1],
+    ["5.000", 5_000, 1], // a dot means thousands, never a decimal
+    ["150.000*3", 150_000, 3],
+    ["1.250.000", 1_250_000, 1],
+    ["12500", 12_500, 1],
     ["1500", 1_500_000, 1],
     ["150000", 150_000, 1], // full amount typed with the 000 key
     ["150*", 150_000, 1],
   ])("%s", (text, price, qty) => expect(parseEntry(text)).toEqual({ price, qty }));
 
-  it.each(["", "0", "*2", "150*0", "abc", "1*2*3", "999999999999"])("rejects %j", (t) =>
+  it.each(["", "0", "12.5", "150.", "150.00", ".000", "*2", "150*0", "abc", "1*2*3", "999999999999"])("rejects %j", (t) =>
     expect(parseEntry(t)).toBeNull(),
   );
+});
+
+describe("displayEntry", () => {
+  it.each([
+    ["", "0"],
+    ["150", "150.000"],
+    ["1500", "1.500.000"],
+    ["150000", "150.000"],
+    ["5.000", "5.000"],
+    ["1250000*2", "1.250.000 × 2"],
+    ["150.0", "150.0"], // still being typed
+  ])("%s shows %s", (text, shown) => {
+    const d = displayEntry(text);
+    expect(d.main + d.auto + d.qty).toBe(shown);
+  });
 });
 
 describe("computeTotals", () => {

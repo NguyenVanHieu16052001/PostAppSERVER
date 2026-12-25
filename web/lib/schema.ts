@@ -1,6 +1,11 @@
 import { z } from "zod";
+import { DEFAULT_SETTINGS } from "./defaults";
 import { computeTotals, MAX_PRICE, MAX_QTY } from "./money";
 
+const discount = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("percent"), value: z.number().positive().max(100) }),
+  z.object({ type: z.literal("amount"), value: z.number().int().positive().max(MAX_PRICE) }),
+]);
 const id = z.string().min(1).max(64);
 const stamp = z.number().int().nonnegative();
 const money = z.number().int().min(-1e12).max(1e12);
@@ -25,12 +30,7 @@ export const invoiceSchema = z
       )
       .min(1)
       .max(300),
-    discount: z
-      .discriminatedUnion("type", [
-        z.object({ type: z.literal("percent"), value: z.number().positive().max(100) }),
-        z.object({ type: z.literal("amount"), value: z.number().int().positive().max(MAX_PRICE) }),
-      ])
-      .nullable(),
+    discount: discount.nullable(),
     subtotal: money,
     discountAmount: money,
     total: money,
@@ -92,6 +92,8 @@ export const settingsSchema = z.object({
   }),
   categories: z.array(z.object({ name: z.string().max(40), gendered: z.boolean() })).max(7),
   quickPrices: z.array(z.number().int().positive().max(MAX_PRICE)).max(12),
+  // Settings saved before this field existed do not have it.
+  quickDiscounts: z.array(discount).max(6).default(DEFAULT_SETTINGS.quickDiscounts),
   bank: z.object({
     bin: z.string().regex(/^(\d{6})?$/),
     account: z.string().regex(/^[A-Za-z0-9]{0,19}$/),

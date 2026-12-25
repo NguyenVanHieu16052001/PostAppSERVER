@@ -37,6 +37,10 @@ export const DEFAULT_SETTINGS: Settings = {
     { name: "Khác", gendered: false },
   ],
   quickPrices: [50_000, 100_000, 150_000, 200_000, 250_000, 300_000],
+  quickDiscounts: [
+    { type: "percent", value: 5 },
+    { type: "percent", value: 10 },
+  ],
   bank: { bin: "", account: "", name: "" },
 };
 

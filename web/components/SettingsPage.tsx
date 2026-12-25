@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { SAMPLE_INVOICE } from "@/lib/defaults";
-import { formatVnd, parseAmount } from "@/lib/money";
+import { discountLabel, formatVnd, parseAmount } from "@/lib/money";
 import { logout, put, useStore } from "@/lib/store";
-import type { Settings } from "@/lib/types";
+import type { Discount, Settings } from "@/lib/types";
 import { BANKS } from "@/lib/vietqr";
 import { printInvoice } from "./PrintHost";
 import { Check, NumberInput, toast } from "./ui";
@@ -12,6 +12,7 @@ import { Check, NumberInput, toast } from "./ui";
 export function SettingsPage() {
   const { settings: s, pending, rejected } = useStore();
   const [price, setPrice] = useState("");
+  const [off, setOff] = useState("");
   const save = (patch: Partial<Settings>) =>
     void put({ kind: "settings", data: { ...s, ...patch } }).catch(() => toast({ text: "Không lưu được", bad: true }));
   const paper = (patch: Partial<Settings["paper"]>) => save({ paper: { ...s.paper, ...patch } });
@@ -24,6 +25,17 @@ export function SettingsPage() {
     setPrice("");
     if (s.quickPrices.length < 12 && !s.quickPrices.includes(n)) {
       save({ quickPrices: [...s.quickPrices, n].sort((a, b) => a - b) });
+    }
+  };
+
+  const addDiscount = (type: Discount["type"]) => {
+    const text = off.trim();
+    const n = type === "amount" ? parseAmount(text) : /^\d+$/.test(text) ? Number(text) : 0;
+    if (!n || (type === "percent" && n > 100)) return toast({ text: "Số giảm giá chưa đúng", bad: true });
+    if (s.quickDiscounts.length >= 6) return toast({ text: "Tối đa 6 nút, hãy xóa bớt", bad: true });
+    setOff("");
+    if (!s.quickDiscounts.some((d) => d.type === type && d.value === n)) {
+      save({ quickDiscounts: [...s.quickDiscounts, { type, value: n }] });
     }
   };
 
@@ -99,6 +111,24 @@ export function SettingsPage() {
           <input value={price} inputMode="decimal" placeholder="150 = 150.000đ" onChange={(e) => setPrice(e.target.value)} aria-label="Giá mới" />
           <button>Thêm</button>
         </form>
+        <h2>Giảm giá bấm nhanh</h2>
+        <div className="btns">
+          {s.quickDiscounts.map((d) => (
+            <button
+              key={d.type + d.value}
+              title="Bấm để xóa"
+              onClick={() => save({ quickDiscounts: s.quickDiscounts.filter((x) => x !== d) })}
+            >
+              -{discountLabel(d)} ×
+            </button>
+          ))}
+        </div>
+        <div className="inline">
+          <input value={off} inputMode="decimal" placeholder="15 hoặc 20.000" onChange={(e) => setOff(e.target.value)} aria-label="Mức giảm mới" />
+          <button onClick={() => addDiscount("percent")}>Thêm %</button>
+          <button onClick={() => addDiscount("amount")}>Thêm tiền</button>
+        </div>
+        <p className="hint">Phím F8 lần lượt chọn các mức này, mức đầu tiên là mặc định.</p>
       </section>
 
       <section className="card">

@@ -4,13 +4,14 @@ export const MAX_PRICE = 1_000_000_000;
 export const MAX_QTY = 999;
 
 /**
- * Amounts under 10,000 are typed in thousands ("150" is 150.000đ);
- * anything larger is taken as the full amount in đồng.
+ * A dot separates thousands, as Vietnamese prices are written, so "5.000" is
+ * exactly 5.000đ. Without a dot, amounts under 10,000 are in thousands ("150"
+ * is 150.000đ) and anything larger is the full amount in đồng.
  */
 export function parseAmount(text: string): number | null {
-  if (!/^\d+(\.\d*)?$/.test(text)) return null;
-  const n = Number(text);
-  const vnd = Math.round(n < 10_000 ? n * 1000 : n);
+  if (!/^\d+(\.\d{3})*$/.test(text)) return null;
+  const n = Number(text.replaceAll(".", ""));
+  const vnd = text.includes(".") || n >= 10_000 ? n : n * 1000;
   return vnd > 0 && vnd <= MAX_PRICE ? vnd : null;
 }
 
@@ -24,6 +25,20 @@ export function parseEntry(text: string): { price: number; qty: number } | null 
   const qty = /^\d+$/.test(qtyText) ? Number(qtyText) : 0;
   return qty >= 1 && qty <= MAX_QTY ? { price, qty } : null;
 }
+
+/** What the calculator shows while typing. `auto` is the ".000" added for the cashier. */
+export function displayEntry(text: string): { main: string; auto: string; qty: string } {
+  const [amount, qty] = text.split("*");
+  const qtyText = qty === undefined ? "" : ` × ${qty}`;
+  const vnd = parseAmount(amount);
+  if (vnd === null) return { main: amount || "0", auto: "", qty: qtyText };
+  const full = formatVnd(vnd);
+  const added = !amount.includes(".") && Number(amount) < 10_000;
+  return added ? { main: full.slice(0, -4), auto: ".000", qty: qtyText } : { main: full, auto: "", qty: qtyText };
+}
+
+export const discountLabel = (d: Discount) =>
+  d.type === "percent" ? `${d.value}%` : d.value % 1000 ? `${formatVnd(d.value)}đ` : `${formatVnd(d.value / 1000)}K`;
 
 export function computeTotals(lines: Line[], discount: Discount | null) {
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);

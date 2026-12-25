@@ -62,14 +62,19 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 10px; }
 }
 .display.ret { background: #6b1812; }
 .display .typed { font-size: 2.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.display .typed i { font-style: normal; opacity: .6; }
 .display .full { grid-column: 1 / -1; text-align: right; opacity: .85; }
 .quick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .quick button { padding: 6px 2px; }
 .pad { flex: 1; min-height: 200px; max-height: 420px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .key { font-size: 1.5rem; font-weight: 600; min-height: 46px; }
+.key.wide { grid-column: span 2; }
 .key.op { background: #dfe6e3; }
 .key.add { grid-row: span 2; background: var(--brand); border-color: var(--brand); color: #fff; font-size: 1.2rem; }
-.tools { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+.discounts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.discounts > span { font-size: .85rem; color: var(--dim); }
+.discounts button { flex: 1; padding: 6px; white-space: nowrap; }
+.tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .tools button { padding: 6px; }
 .tools .on.ret { background: var(--bad); border-color: var(--bad); }
 .bill { grid-area: 2 / 2; min-height: 0; display: flex; flex-direction: column; background: var(--card); border-radius: 10px; }

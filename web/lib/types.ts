@@ -41,6 +41,7 @@ export type Settings = {
   paper: { width: number; margin: number; offsetX: number; scale: number };
   categories: { name: string; gendered: boolean }[];
   quickPrices: number[];
+  quickDiscounts: Discount[];
   bank: { bin: string; account: string; name: string };
 };
 

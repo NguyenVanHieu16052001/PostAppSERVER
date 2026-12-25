@@ -140,3 +140,32 @@ test("an untouched screen stops polling and wakes on the first touch", async ({ 
   await page.mouse.move(200, 200);
   await expect.poll(() => calls).toBeGreaterThan(0);
 });
+
+test("dots group thousands, discounts are one tap and configurable", async ({ page }) => {
+  await open(page);
+  const display = page.getByTestId("display");
+  await keys(page, "1", "5", "0");
+  await expect(display).toContainText("150.000");
+  await keys(page, "Escape", "5");
+  await page.getByRole("button", { name: "000", exact: true }).click();
+  await expect(display).toContainText("5.000");
+  await keys(page, "Enter");
+  await expect(page.getByTestId("total")).toHaveText("5.000đ");
+  await keys(page, "9", "5", ".", "0", "0", "0", "Enter"); // 100.000 in all
+  await page.getByRole("button", { name: "-10%", exact: true }).click();
+  await expect(page.getByTestId("total")).toHaveText("90.000đ");
+  await page.getByRole("button", { name: "-10%", exact: true }).click();
+  await expect(page.getByTestId("total")).toHaveText("100.000đ");
+  await keys(page, "3", "0");
+  await page.getByRole("button", { name: "Số tiền" }).click();
+  await expect(page.getByTestId("total")).toHaveText("70.000đ");
+
+  await page.getByRole("button", { name: "Cài đặt" }).click();
+  await page.getByLabel("Mức giảm mới").fill("20.000");
+  await page.getByRole("button", { name: "Thêm tiền" }).click();
+  await synced(page);
+  await page.reload();
+  await page.getByRole("button", { name: "-20K", exact: true }).click();
+  await expect(page.getByTestId("total")).toHaveText("80.000đ");
+  await page.screenshot({ path: "test-results/discount.png" });
+});

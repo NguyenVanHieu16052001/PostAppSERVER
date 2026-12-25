@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addLine, computeTotals, formatVnd, MAX_QTY, parseAmount, parseEntry } from "@/lib/money";
+import { addLine, computeTotals, discountLabel, displayEntry, formatVnd, MAX_QTY, parseAmount, parseEntry } from "@/lib/money";
 import { invoiceCode, put, useStore } from "@/lib/store";
 import type { Discount, Invoice, Line } from "@/lib/types";
 import { printInvoice } from "./PrintHost";
@@ -39,7 +39,7 @@ const PAD: [label: string, key: string, cls?: string, aria?: string][] = [
   ["7", "7"], ["8", "8"], ["9", "9"], ["⌫", "back", "op", "Xóa một số"],
   ["4", "4"], ["5", "5"], ["6", "6"], ["×", "*", "op", "Nhân số lượng"],
   ["1", "1"], ["2", "2"], ["3", "3"], ["Thêm", "add", "add"],
-  ["0", "0"], ["000", "000"], [".", ".", "", "Dấu thập phân"],
+  ["0", "0", "wide"], ["000", ".000"],
 ];
 const GENDERS = ["", "nữ", "nam"] as const;
 
@@ -54,7 +54,7 @@ export function Sale() {
     writeDraft(ref.current);
   }, []);
 
-  const { categories, quickPrices } = settings;
+  const { categories, quickPrices, quickDiscounts } = settings;
   const waiting = invoices.filter((i) => i.printQueued && i.status === "active");
   const nextWaiting = waiting.at(-1);
 
@@ -88,7 +88,8 @@ export function Sale() {
   const type = (ch: string) => {
     const { entry } = ref.current;
     if (ch === "*" && (!entry || entry.includes("*"))) return;
-    if (ch === "." && (entry.includes("*") || entry.includes(".") || !entry)) return;
+    // Both the dot key and the 000 key start a new group of thousands.
+    if (ch.startsWith(".") && !/^[\d.]*\d$/.test(entry)) return;
     if (entry.length + ch.length <= 14) change({ entry: entry + ch });
   };
 
@@ -101,22 +102,25 @@ export function Sale() {
     return n;
   };
 
-  /** With a number typed: that amount off. Otherwise steps through 5%, 10%, none. */
-  const discount = () => {
-    const d = ref.current;
-    if (d.entry) {
-      const value = typedAmount();
-      if (value !== null) change({ discount: { type: "amount", value }, entry: "" });
-      return;
-    }
-    const now = d.discount?.type === "percent" ? d.discount.value : d.discount ? -1 : 0;
-    const next = now === 0 ? 5 : now === 5 ? 10 : 0;
-    change({ discount: next ? { type: "percent", value: next } : null });
+  const isOn = (q: Discount, d: Discount | null) => d?.type === q.type && d.value === q.value;
+
+  const amountOff = () => {
+    const value = typedAmount();
+    if (value !== null) change({ discount: { type: "amount", value }, entry: "" });
+  };
+
+  /** F8. With a number typed: that amount off. Otherwise steps through the quick discounts, then none. */
+  const discountKey = () => {
+    if (ref.current.entry) return amountOff();
+    const now = ref.current.discount;
+    const at = quickDiscounts.findIndex((q) => isOn(q, now));
+    change({ discount: now && at < 0 ? null : (quickDiscounts[at + 1] ?? null) });
   };
 
   const percent = () => {
-    const n = Number(ref.current.entry);
-    if (!(n > 0 && n <= 100)) return toast({ text: "Nhập số từ 1 đến 100 rồi bấm %", bad: true });
+    const { entry } = ref.current;
+    const n = /^\d+$/.test(entry) ? Number(entry) : 0;
+    if (n < 1 || n > 100) return toast({ text: "Nhập số từ 1 đến 100 rồi bấm nút này", bad: true });
     change({ discount: { type: "percent", value: n }, entry: "" });
   };
 
@@ -230,7 +234,7 @@ export function Sale() {
       case "Delete":
         return run(() => removeLine(ref.current.lines.length - 1));
       case "F8":
-        return run(discount);
+        return run(discountKey);
       case "F9":
         return run(() => save("print"));
       case "F10":
@@ -249,6 +253,7 @@ export function Sale() {
 
   const totals = computeTotals(draft.lines, draft.discount);
   const parsed = parseEntry(draft.entry);
+  const shown = displayEntry(draft.entry);
 
   return (
     <div className="sale">
@@ -287,13 +292,13 @@ export function Sale() {
             {draft.isReturn && "TRẢ: "}
             {nameFor(draft)}
           </span>
-          <span className="typed">{draft.entry.replace("*", " × ") || "0"}</span>
+          <span className="typed">
+            {shown.main}
+            <i>{shown.auto}</i>
+            {shown.qty}
+          </span>
           <span className="full">
-            {parsed
-              ? parsed.qty > 1
-                ? `${formatVnd(parsed.price)} × ${parsed.qty} = ${formatVnd(parsed.price * parsed.qty)}đ`
-                : `${formatVnd(parsed.price)}đ`
-              : "\u00a0"}
+            {parsed && parsed.qty > 1 ? `= ${formatVnd(parsed.price * parsed.qty)}đ` : "\u00a0"}
           </span>
         </div>
 
@@ -318,13 +323,29 @@ export function Sale() {
           ))}
         </div>
 
-        <div className="tools">
-          <button onClick={discount}>
+        <div className="discounts" role="group" aria-label="Giảm giá">
+          <span>
             Giảm giá <kbd>F8</kbd>
+          </span>
+          {quickDiscounts.map((q) => (
+            <button
+              key={q.type + q.value}
+              className={isOn(q, draft.discount) ? "on" : ""}
+              aria-pressed={isOn(q, draft.discount)}
+              onClick={() => change({ discount: isOn(q, draft.discount) ? null : q })}
+            >
+              -{discountLabel(q)}
+            </button>
+          ))}
+          <button onClick={amountOff} title="Gõ số tiền trước, rồi bấm">
+            Số tiền
           </button>
-          <button onClick={percent}>
-            % <kbd>%</kbd>
+          <button onClick={percent} title="Gõ số phần trăm trước, rồi bấm">
+            Số %
           </button>
+        </div>
+
+        <div className="tools">
           <button className={draft.isReturn ? "on ret" : ""} onClick={() => change({ isReturn: !draft.isReturn })}>
             Trả hàng <kbd>-</kbd>
           </button>
