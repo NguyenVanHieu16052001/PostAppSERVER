@@ -21,11 +21,18 @@ Nhanh nhất: gõ `150` rồi `F9`.
 
 ## Đưa lên Vercel
 
-1. Push nhánh lên GitHub, vào Vercel chọn **Add New > Project** và import repo.
-2. **Root Directory** chọn `web`.
-3. Thêm hai biến môi trường: `APP_PIN` (từ 6 ký tự) và `AUTH_SECRET` (từ 32 ký tự, tạo bằng `openssl rand -hex 32`).
-4. Deploy, rồi vào tab **Storage**, tạo database **Neon** và nối với project. Vercel tự thêm `DATABASE_URL`.
-5. Redeploy để nhận biến mới. Bảng dữ liệu được tạo tự động.
+Chạy trong thư mục `web`:
+
+1. `npx vercel login`, rồi `npx vercel link` để tạo project.
+2. `npx vercel env add APP_PIN production` (từ 6 ký tự) và `npx vercel env add AUTH_SECRET production` (từ 32 ký tự, tạo bằng `openssl rand -hex 32`).
+3. Trên trang Vercel, mở project, tab **Storage**, tạo database **Neon** gói **Free** và nối với project. Vercel tự thêm `DATABASE_URL`.
+4. `npx vercel deploy --prod`. Bảng dữ liệu được tạo tự động.
+
+Nếu import từ GitHub: đặt **Root Directory** là `web` và **Production Branch** là nhánh có thư mục này. Bản preview mặc định đòi đăng nhập Vercel.
+
+### Chi phí
+
+Gói Vercel Hobby và Neon Free đều 0đ; vượt mức thì bị tạm dừng, không bị trừ tiền. Đừng bấm nâng cấp hay thêm thẻ. Để yên 10 phút app sẽ ngừng hỏi server cho database nghỉ; chạm vào là đồng bộ lại ngay. Lưu ý: điều khoản gói Hobby chỉ cho dùng cá nhân, phi thương mại.
 
 Đổi `APP_PIN` rồi redeploy sẽ đăng xuất mọi thiết bị.
 

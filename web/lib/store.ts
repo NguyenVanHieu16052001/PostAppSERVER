@@ -34,6 +34,9 @@ const INITIAL: State = {
 
 const KEEP_MS = 36 * 86_400_000;
 const POLL_MS = 10_000;
+// Neon's free plan has a monthly compute allowance and only sleeps when nobody
+// asks. An untouched screen therefore stops polling; the next touch syncs at once.
+const IDLE_MS = 10 * 60_000;
 const BATCH_BYTES = 2_000_000;
 
 let state = INITIAL;
@@ -134,6 +137,8 @@ function nextBatch(): Rec[] {
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running: Promise<void> | undefined;
 let again = false;
+let lastActive = 0;
+let asleep = false;
 
 function scheduleSync(ms: number) {
   clearTimeout(timer);
@@ -150,7 +155,10 @@ export function sync(): Promise<void> {
     if (again) {
       again = false;
       scheduleSync(0);
-    } else if (document.visibilityState === "visible" && state.auth !== "out") scheduleSync(POLL_MS);
+    } else if (document.visibilityState === "visible" && state.auth !== "out") {
+      if (Date.now() - lastActive < IDLE_MS || nextBatch().length) scheduleSync(POLL_MS);
+      else asleep = true;
+    }
   });
   return running;
 }
@@ -192,7 +200,18 @@ export function start() {
     channel = new BroadcastChannel("web-pos");
     channel.onmessage = () => void load();
   }
-  const wake = () => document.visibilityState === "visible" && void sync();
+  lastActive = Date.now();
+  const wake = () => {
+    if (document.visibilityState !== "visible") return;
+    lastActive = Date.now();
+    asleep = false;
+    void sync();
+  };
+  const touched = () => {
+    lastActive = Date.now();
+    if (asleep) wake();
+  };
+  for (const type of ["pointerdown", "pointermove", "keydown"]) window.addEventListener(type, touched, { passive: true });
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("online", wake);
   void load()

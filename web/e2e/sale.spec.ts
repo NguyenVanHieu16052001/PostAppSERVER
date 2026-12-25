@@ -119,3 +119,24 @@ test("server refuses an invoice whose total is wrong", async ({ page }) => {
   const res = await page.request.post("/api/sync", { data: { since: 0, docs: [{ kind: "invoice", data }] } });
   expect((await res.json()).rejected).toEqual([0]);
 });
+
+test("an untouched screen stops polling and wakes on the first touch", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  let calls = 0;
+  page.on("request", (r) => r.url().endsWith("/api/sync") && calls++);
+  const pass = async (seconds: number) => {
+    for (let i = 0; i < seconds; i += 10) {
+      await page.clock.runFor(10_000);
+      await page.waitForTimeout(40);
+    }
+  };
+  await pass(60);
+  expect(calls).toBeGreaterThan(2);
+  await pass(600);
+  calls = 0;
+  await pass(120);
+  expect(calls).toBe(0);
+  await page.mouse.move(200, 200);
+  await expect.poll(() => calls).toBeGreaterThan(0);
+});
